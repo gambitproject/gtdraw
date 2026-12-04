@@ -15,6 +15,25 @@ from .core import (
 )
 
 
+def gui_port(argv):
+    """Return the port given with ``--port=N`` or ``--port N`` for the GUI, or None.
+
+    Exits with an error message if the value is not a port number (1 to 65535).
+    """
+    value = None
+    for i, arg in enumerate(argv):
+        if arg.startswith("--port="):
+            value = arg.split("=", 1)[1]
+        elif arg == "--port":
+            value = argv[i + 1] if i + 1 < len(argv) else ""
+    if value is None:
+        return None
+    if not value.isdigit() or not 1 <= int(value) <= 65535:
+        print(f"Error: --port must be a number from 1 to 65535, got '{value}'")
+        sys.exit(1)
+    return int(value)
+
+
 def main():
     """Main entry point for the draw CLI."""
     # Display help if no arguments provided
@@ -38,6 +57,9 @@ def main():
         )
         print(
             "  gtdraw --gui                         # Launch interactive GUI (requires gtdraw[gui])"
+        )
+        print(
+            "  gtdraw --gui --port=8502             # Launch the GUI on another port"
         )
         print()
         print("Options:")
@@ -122,7 +144,11 @@ def main():
             import os
 
             app_path = os.path.join(os.path.dirname(__file__), "app.py")
-            sys.argv = ["streamlit", "run", app_path]
+            streamlit_argv = ["streamlit", "run", app_path]
+            port = gui_port(sys.argv)
+            if port is not None:
+                streamlit_argv += ["--server.port", str(port)]
+            sys.argv = streamlit_argv
             sys.exit(stcli.main())
         except ImportError:
             print(
