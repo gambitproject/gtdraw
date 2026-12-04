@@ -104,3 +104,43 @@ def test_no_block_matches_the_api(capsys, monkeypatch, tmp_path):
     path.write_text(BODY)
     out, err, code = cli(capsys, monkeypatch, str(path))
     assert out == api(str(path)) + "\n"
+
+
+@pytest.mark.parametrize(
+    "args, expected",
+    [
+        (["--gui"], None),
+        (["--gui", "--port=8502"], 8502),
+        (["--gui", "--port", "9000"], 9000),
+    ],
+)
+def test_gui_port(args, expected):
+    from gtdraw.cli import gui_port
+
+    assert gui_port(["gtdraw", *args]) == expected
+
+
+@pytest.mark.parametrize("value", ["abc", "0", "65536", ""])
+def test_gui_port_rejects_bad_values(capsys, value):
+    from gtdraw.cli import gui_port
+
+    with pytest.raises(SystemExit) as e:
+        gui_port(["gtdraw", "--gui", f"--port={value}"])
+    assert e.value.code == 1
+    assert "--port must be a number from 1 to 65535" in capsys.readouterr().out
+
+
+def test_gui_passes_port_to_streamlit(monkeypatch):
+    stcli = pytest.importorskip("streamlit.web.cli")
+    seen = {}
+
+    def fake_main():
+        seen["argv"] = list(sys.argv)
+        return 0
+
+    monkeypatch.setattr(stcli, "main", fake_main)
+    monkeypatch.setattr(sys, "argv", ["gtdraw", "--gui", "--port=8502"])
+    with pytest.raises(SystemExit):
+        main()
+    assert seen["argv"][:2] == ["streamlit", "run"]
+    assert seen["argv"][-2:] == ["--server.port", "8502"]

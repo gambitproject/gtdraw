@@ -34,6 +34,14 @@ This will start a local Streamlit server and automatically open the application 
 - Tinker with formatting options (e.g., node size, layouts, colors, label backgrounds, curved information sets)
 - Download the resulting Tex, SVG, PDF, or PNG images, and the drawing itself with its style.
 
+:::{tip}
+If another program is already using port `8501`, Streamlit starts the GUI on the next free port (`8502`, `8503`, ...) instead. The address it uses is printed in the terminal as the `Local URL`, so open that one rather than `http://localhost:8501/`. To choose the port yourself, pass `--port`:
+
+```bash
+gtdraw --gui --port=8502
+```
+:::
+
 ```{image} ../img/gui_screenshot.png
 :alt: GUI screenshot
 ```
